@@ -2,7 +2,7 @@
 
 **Ticket:** self-assigned (bez trackera), prefix `DPA`
 **Type:** Feature
-**Status:** open
+**Status:** done — [PR #1](https://github.com/MikulasFrenak/devices-ping-api/pull/1), closed 2026-11-28
 **Branch:** `feature/DPA-01/devices-ping-api`
 
 ---
@@ -16,49 +16,37 @@ Jednoduché REST API v Laraveli (11 alebo novší) na evidenciu zariadení a ich
 ## Acceptance Criteria
 
 **Dátový model**
-- [ ] Tabuľka `devices`: `id`, `uuid` (string, unique), `name` (string), `created_at`, `updated_at`.
-- [ ] Tabuľka `pings`: `id`, `device_id` (FK na `devices`, `cascadeOnDelete`), `battery_percent` (integer), `created_at` (bez `updated_at`).
-- [ ] `Device hasMany Ping`, `Ping belongsTo Device`, plus `Device hasOne latestPing` (`latestOfMany()`).
+- [x] Tabuľka `devices`: `id`, `uuid` (string, unique), `name` (string), `created_at`, `updated_at`.
+- [x] Tabuľka `pings`: `id`, `device_id` (FK na `devices`, `cascadeOnDelete`), `battery_percent` (integer), `created_at` (bez `updated_at`).
+- [x] `Device hasMany Ping`, `Ping belongsTo Device`, plus `Device hasOne latestPing` (`latestOfMany()`).
 
 **Endpointy**
-- [ ] `POST /api/devices` vráti **201** a presne `{ "id", "uuid", "name" }`.
-- [ ] `POST /api/devices/{uuid}/ping` uloží ping, vráti **201** a `{ "status": "ok" }`. Neznáme uuid vráti **404**.
-- [ ] `GET /api/devices/{uuid}` vráti **200** a `{ "uuid", "name", "last_ping", "last_battery_percent" }`. `last_ping` je ISO 8601 v UTC so `Z` (`2026-05-26T10:00:00Z`). Zariadenie bez pingu má obe hodnoty `null`. Neznáme uuid vráti **404**.
-- [ ] `GET /api/devices` vráti **200** a holé pole `[{ "uuid", "name", "last_battery_percent" }]`, bez obalu `data`.
-- [ ] Alias pre React zadanie: `POST /api/ping` s telom `{ "uuid", "battery_percent" }` robí to isté ako `POST /api/devices/{uuid}/ping` (rovnaký kód, rovnaké status kódy).
+- [x] `POST /api/devices` vráti **201** a presne `{ "id", "uuid", "name" }`.
+- [x] `POST /api/devices/{uuid}/ping` uloží ping, vráti **201** a `{ "status": "ok" }`. Neznáme uuid vráti **404**.
+- [x] `GET /api/devices/{uuid}` vráti **200** a `{ "uuid", "name", "last_ping", "last_battery_percent" }`. `last_ping` je ISO 8601 v UTC so `Z` (`2026-05-26T10:00:00Z`). Zariadenie bez pingu má obe hodnoty `null`. Neznáme uuid vráti **404**.
+- [x] `GET /api/devices` vráti **200** a holé pole `[{ "uuid", "name", "last_battery_percent" }]`, bez obalu `data`.
+- [x] Alias pre React zadanie: `POST /api/ping` s telom `{ "uuid", "battery_percent" }` robí to isté ako `POST /api/devices/{uuid}/ping` (rovnaký kód, rovnaké status kódy).
 
 **Validácia (FormRequest, chyby vždy 422 v JSON)**
-- [ ] Zariadenie: `uuid` povinné, formát UUID, unikátne. `name` povinné, string, max 255.
-- [ ] Ping: `battery_percent` povinné, integer, 0 až 100.
-- [ ] Alias: navyše `uuid` povinné, formát UUID.
+- [x] Zariadenie: `uuid` povinné, formát UUID, unikátne. `name` povinné, string, max 255.
+- [x] Ping: `battery_percent` povinné, integer, 0 až 100.
+- [x] Alias: navyše `uuid` povinné, formát UUID.
 
 **Ostatné**
-- [ ] 404 a 422 sa vracajú ako JSON aj vtedy, keď klient nepošle `Accept: application/json` (napr. holý `curl`).
-- [ ] Odpovede tvoria API Resource triedy, nie ručne skladané polia v controlleri.
-- [ ] Zoznam nerobí N+1 dopyty (eager load `latestPing`).
-- [ ] Všetky testy nižšie prechádzajú cez `php artisan test` (lokálne aj cez Sail).
-- [ ] `vendor/bin/pint --test` bez chýb.
-- [ ] Popis PR vysvetľuje použité Laravel koncepty (FormRequest, Resource, route model binding, `latestOfMany`), nielen diff.
-- [ ] README so sekciami v poradí podľa zadania (inštalácia, .env, migrácie, testy, spustenie).
-- [ ] Voliteľné: GitHub Actions spúšťa testy na každý push a PR (`/github-actions-setup`).
+- [x] 404 a 422 sa vracajú ako JSON aj vtedy, keď klient nepošle `Accept: application/json` (napr. holý `curl`).
+- [x] Odpovede tvoria API Resource triedy, nie ručne skladané polia v controlleri.
+- [x] Zoznam nerobí N+1 dopyty (eager load `latestPing`).
+- [x] Všetky testy nižšie prechádzajú cez `php artisan test` (lokálne aj cez Sail).
+- [x] `vendor/bin/pint --test` bez chýb.
+- [x] Popis PR vysvetľuje použité Laravel koncepty (FormRequest, Resource, route model binding, `latestOfMany`), nielen diff.
+- [x] README so sekciami v poradí podľa zadania (inštalácia, .env, migrácie, testy, spustenie).
+- [x] GitHub Actions spúšťa testy na každý push a PR (`/github-actions-setup`).
 
 ---
 
-## Implementation Plan
+## What was built
 
-Každý krok je jeden commit vo formáte `DPA-01 - Summary`.
-
-- [ ] **Scaffold.** Projekt cez Sail s Postgresom (`curl -s "https://laravel.build/devices-ping-api?with=pgsql" | bash`), potom vlastný `routes/api.php` zaregistrovaný v `bootstrap/app.php` (od Laravelu 11 defaultne neexistuje; `install:api` by pridal Sanctum, ktorý nepotrebujeme). Do `.env.example` dať `APP_PORT=8000`, aby nekolidoval port 80 a URL sedela s React `.env`. Zmazať default `tests/Feature/ExampleTest.php` (testuje `/`, ktoré API nepotrebuje) alebo route `/`.
-- [ ] **Pest.** `sail composer remove phpunit/phpunit && sail composer require pestphp/pest pestphp/pest-plugin-laravel --dev --with-all-dependencies && sail exec laravel.test ./vendor/bin/pest --init`. Testy idú nad SQLite `:memory:` z `phpunit.xml`, takže nepotrebujú Postgres.
-- [ ] **Migrácie a modely.** `Device` (`$fillable = ['uuid','name']`), `Ping` (`const UPDATED_AT = null`, `$fillable = ['battery_percent']`). Index na `pings(device_id, created_at)`. Factories pre oba modely.
-- [ ] **JSON chyby pre API.** V `bootstrap/app.php`: `->withExceptions(fn (Exceptions $e) => $e->shouldRenderJsonWhen(fn (Request $r) => $r->is('api/*')))`.
-- [ ] **Resources.** `JsonResource::withoutWrapping()` v `AppServiceProvider::boot()` (zadanie ukazuje odpovede bez `data`). Tri tvary = tri triedy: `DeviceResource` (create), `DeviceDetailResource` (detail), `DeviceListItemResource` (zoznam).
-- [ ] **Zariadenia.** `StoreDeviceRequest`, `DeviceController@store/index/show`, routy s `{device:uuid}` (route model binding podľa uuid dáva 404 zadarmo). Testy.
-- [ ] **Pingy.** `StorePingRequest`, `RecordPing` action (`app/Actions/RecordPing.php`) volaná z `DevicePingController`. Testy.
-- [ ] **Alias `/api/ping`.** `StorePingByUuidRequest` (`uuid` + `battery_percent`), controller nájde zariadenie cez `firstOrFail()` a volá tú istú `RecordPing`. Testy.
-- [ ] **Pint.** `sail bin pint` pred každým commitom (je v Laravel skeletone).
-- [ ] **README** podľa osnovy. Ručne prejsť všetky curl príklady z README proti bežiacemu Sailu.
-- [ ] Voliteľne CI (`/github-actions-setup`): PHP 8.4, `composer install`, `cp .env.example .env`, `php artisan key:generate`, `vendor/bin/pint --test`, `./vendor/bin/pest`. Postgres service netreba, testy bežia nad SQLite.
+Laravel 13 so Sailom (Postgres), päť rout v `routes/api.php`, tri FormRequesty, štyri API Resources a zdieľaná `RecordPing` action. 28 Pest testov nad SQLite v pamäti, Pint a GitHub Actions (Pint + Pest). Migrácie a curl príklady z README overené aj proti Postgresu.
 
 ---
 
@@ -86,28 +74,6 @@ Povinné podľa zadania sú prvé štyri skupiny. Ostatné ukazujú, že si mysl
 | 16 | 404 je JSON aj bez hlavičky `Accept` | `Content-Type: application/json` |
 
 Voliteľne: zoznam s 10 zariadeniami spraví konštantný počet dopytov (`DB::enableQueryLog()`), čím dokážeš, že nie je N+1.
-
----
-
-## Files to Touch
-
-| File | Change |
-|---|---|
-| `compose.yaml` | generuje Sail (app + pgsql) |
-| `.env.example` | `DB_CONNECTION=pgsql`, `DB_HOST=pgsql`, `APP_PORT=8000`, Sail defaulty |
-| `bootstrap/app.php` | JSON chyby pre `api/*` |
-| `routes/api.php` | 5 rout |
-| `database/migrations/*_create_devices_table.php` | nová |
-| `database/migrations/*_create_pings_table.php` | nová |
-| `app/Models/Device.php`, `app/Models/Ping.php` | nové |
-| `database/factories/DeviceFactory.php`, `PingFactory.php` | nové |
-| `app/Http/Requests/StoreDeviceRequest.php`, `StorePingRequest.php`, `StorePingByUuidRequest.php` | nové |
-| `app/Http/Resources/DeviceResource.php`, `DeviceDetailResource.php`, `DeviceListItemResource.php` | nové |
-| `app/Http/Controllers/DeviceController.php`, `DevicePingController.php`, `PingController.php` | nové |
-| `app/Actions/RecordPing.php` | nová, zdieľaná logika pingu |
-| `app/Providers/AppServiceProvider.php` | `JsonResource::withoutWrapping()` |
-| `tests/Feature/DeviceTest.php`, `PingTest.php`, `PingAliasTest.php` | nové |
-| `README.md` | podľa osnovy |
 
 ---
 
