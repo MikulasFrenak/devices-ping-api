@@ -20,8 +20,16 @@ Run this after the automated checks pass (`sail test`, `sail bin pint --test` he
 | 1 | existing uuid, battery `33` | 201 `{"status":"ok"}` (after a 204 CORS preflight) | "Data sent successfully" |
 | 2 | unknown uuid `00000000-0000-4000-8000-000000000000`, battery `50` | 404 `{"message":"Not found."}` | "Device not found." |
 | 3 | existing uuid, battery `101` | no request sent | field error "Battery must be a whole number from 0 to 100." |
-| 4 | uuid `not-a-uuid`, battery `50` | 422 with `errors.uuid` | "The uuid field must be a valid UUID." |
+| 4 | uuid `not-a-uuid`, battery `50` | no request sent | field error "UUID must be in the format xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx." when the field is left and on Send |
 | 5 | API stopped (`sail stop`), existing uuid, battery `50` | no response (connection refused) | "Network error, is the API running?", Send is usable again, inputs keep their values |
+
+The form now catches a malformed uuid itself, so the API's own 422 for it is checked with curl:
+
+```bash
+curl -X POST http://localhost:8000/api/ping -H 'Content-Type: application/json' \
+  -d '{"uuid": "not-a-uuid", "battery_percent": 50}'
+# 422 {"message":"The uuid field must be a valid UUID.","errors":{"uuid":[...]}}
+```
 
 ## Check the result
 
@@ -33,4 +41,4 @@ After scenario 1, `GET http://localhost:8000/api/devices` shows `last_battery_pe
 
 ## Last run
 
-2026-11-28, API `main` after PR #1, form `main`: all five scenarios passed. After `sail up -d` both devices and all earlier pings were still there, and the ping from scenario 5 was not stored.
+2026-11-28, API `main` after PR #1, form `main`: all five scenarios passed. Scenario 4 then predated client-side UUID validation (devices-ping-form PR #2): the form sent the request and showed the API's 422 message. After `sail up -d` both devices and all earlier pings were still there, and the ping from scenario 5 was not stored.
