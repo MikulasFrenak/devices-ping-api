@@ -66,6 +66,8 @@ The Pest tests cover every endpoint, validation (missing fields, a malformed UUI
 
 Code style: `./vendor/bin/pint --test`.
 
+After the automated checks pass, the [manual end-to-end test](docs/manual-e2e-test.md) checks the API together with the React form.
+
 ## 5. Run the app
 
 **With Docker** the app is already running after `sail up -d` at `http://localhost:8000`.
