@@ -13,6 +13,8 @@ Run this after the automated checks pass (`sail test`, `sail bin pint --test` he
      -d '{"uuid": "3f1d2c4b-5a6e-4f70-8a9b-0c1d2e3f4a5b", "name": "Form test"}'
    ```
 
+   201 on a fresh database. A 422 "The uuid has already been taken." means the device is already there from an earlier run, which is fine.
+
 ## Scenarios
 
 | # | Form input | API response | Form shows |
