@@ -7,7 +7,7 @@
         "laravel",
         "rest-api"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
