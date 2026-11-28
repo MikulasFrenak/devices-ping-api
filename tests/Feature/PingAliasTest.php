@@ -18,7 +18,8 @@ it('records a ping by uuid in the body', function () {
 
 it('returns 404 for an unknown device', function () {
     $this->postJson('/api/ping', ['uuid' => (string) Str::uuid(), 'battery_percent' => 50])
-        ->assertNotFound();
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Not found.']);
 
     $this->assertDatabaseCount('pings', 0);
 });

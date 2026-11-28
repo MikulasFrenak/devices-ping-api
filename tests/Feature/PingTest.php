@@ -42,7 +42,7 @@ it('accepts the boundary values', function (int $percent) {
 it('returns 404 for an unknown device', function () {
     $this->postJson('/api/devices/'.Str::uuid().'/ping', ['battery_percent' => 50])
         ->assertNotFound()
-        ->assertJsonStructure(['message']);
+        ->assertExactJson(['message' => 'Not found.']);
 
     $this->assertDatabaseCount('pings', 0);
 });

@@ -92,7 +92,7 @@ describe('GET /api/devices/{uuid}', function () {
     it('returns 404 for an unknown device', function () {
         $this->getJson('/api/devices/'.Str::uuid())
             ->assertNotFound()
-            ->assertJsonStructure(['message']);
+            ->assertExactJson(['message' => 'Not found.']);
     });
 
     it('returns 404 as JSON even without an Accept header', function () {
