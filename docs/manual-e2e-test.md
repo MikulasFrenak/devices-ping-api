@@ -21,7 +21,7 @@ Run this after the automated checks pass (`sail test`, `sail bin pint --test` he
 | 2 | unknown uuid `00000000-0000-4000-8000-000000000000`, battery `50` | 404 `{"message":"Not found."}` | "Device not found." |
 | 3 | existing uuid, battery `101` | no request sent | field error "Battery must be a whole number from 0 to 100." |
 | 4 | uuid `not-a-uuid`, battery `50` | 422 with `errors.uuid` | "The uuid field must be a valid UUID." |
-| 5 | API stopped (`sail stop`), any input | no response | a network error message |
+| 5 | API stopped (`sail stop`), existing uuid, battery `50` | no response (connection refused) | "Network error, is the API running?", Send is usable again, inputs keep their values |
 
 ## Check the result
 
@@ -33,4 +33,4 @@ After scenario 1, `GET http://localhost:8000/api/devices` shows `last_battery_pe
 
 ## Last run
 
-2026-11-28, API `main` after PR #1, form `main`: scenarios 1 to 4 passed. Scenario 5 was not run.
+2026-11-28, API `main` after PR #1, form `main`: all five scenarios passed. After `sail up -d` both devices and all earlier pings were still there, and the ping from scenario 5 was not stored.
