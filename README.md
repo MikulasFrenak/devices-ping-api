@@ -1,18 +1,18 @@
 # devices-ping-api
 
-REST API na evidenciu zariadení a ich pingov so stavom batérie. Postavené na Laravel 13 a PostgreSQL, spúšťa sa cez Docker (Laravel Sail) alebo lokálne bez Dockeru so SQLite. Bez frontendu a bez autentifikácie, podľa zadania.
+A REST API for registering devices and recording their battery pings. Built with Laravel 13 and PostgreSQL. It runs in Docker (Laravel Sail) or locally without Docker on SQLite. As the assignment asks, there is no frontend and no authentication.
 
-| Metóda | Cesta | Úspech | Chyby |
+| Method | Path | Success | Errors |
 |---|---|---|---|
 | `POST` | `/api/devices` | 201 `{ id, uuid, name }` | 422 |
 | `POST` | `/api/devices/{uuid}/ping` | 201 `{ status: "ok" }` | 404, 422 |
 | `GET` | `/api/devices/{uuid}` | 200 `{ uuid, name, last_ping, last_battery_percent }` | 404 |
 | `GET` | `/api/devices` | 200 `[{ uuid, name, last_battery_percent }]` | |
-| `POST` | `/api/ping` | 201 `{ status: "ok" }` (alias, uuid v tele) | 404, 422 |
+| `POST` | `/api/ping` | 201 `{ status: "ok" }` (alias, uuid in the body) | 404, 422 |
 
-## 1. Inštalácia závislostí
+## 1. Install dependencies
 
-**S Dockerom (odporúčané).** Stačí Docker. Composer sa spustí v dočasnom kontajneri:
+**With Docker (recommended).** You only need Docker. Composer runs in a throwaway container:
 
 ```bash
 git clone https://github.com/MikulasFrenak/devices-ping-api.git && cd devices-ping-api
@@ -20,27 +20,27 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
   laravelsail/php84-composer:latest composer install --ignore-platform-reqs
 ```
 
-**Bez Dockeru.** PHP 8.3+ (s `pdo_sqlite`) a Composer:
+**Without Docker.** PHP 8.3+ (with `pdo_sqlite`) and Composer:
 
 ```bash
 git clone https://github.com/MikulasFrenak/devices-ping-api.git && cd devices-ping-api
 composer install
 ```
 
-## 2. Nastavenie .env
+## 2. Configure .env
 
 ```bash
 cp .env.example .env
 ```
 
-**S Dockerom** sú hodnoty pripravené (Postgres v kontajneri, aplikácia na porte 8000). Spusti kontajnery a vygeneruj kľúč:
+**With Docker** the values are ready (Postgres in a container, the app on port 8000). Start the containers and generate the app key:
 
 ```bash
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan key:generate
 ```
 
-**Bez Dockeru** prepni databázu na SQLite a vygeneruj kľúč:
+**Without Docker** switch the database to SQLite and generate the app key:
 
 ```bash
 sed -i.bak -e 's/^DB_CONNECTION=pgsql/DB_CONNECTION=sqlite/' -e 's/^DB_DATABASE=/# DB_DATABASE=/' .env
@@ -48,76 +48,76 @@ touch database/database.sqlite
 php artisan key:generate
 ```
 
-## 3. Migrácie
+## 3. Run migrations
 
 ```bash
-./vendor/bin/sail artisan migrate     # s Dockerom
-php artisan migrate                   # bez Dockeru
+./vendor/bin/sail artisan migrate     # with Docker
+php artisan migrate                   # without Docker
 ```
 
-## 4. Spustenie testov
+## 4. Run the tests
 
 ```bash
-./vendor/bin/sail test                # s Dockerom
-php artisan test                      # bez Dockeru
+./vendor/bin/sail test                # with Docker
+php artisan test                      # without Docker
 ```
 
-Pest testy pokrývajú všetky endpointy, validáciu (chýbajúce polia, zlý formát UUID, duplicitné uuid, batéria mimo 0 až 100, desatinné číslo), 404 pre neznáme zariadenie, výber posledného pingu a to, že zoznam nerobí N+1 dopyty. Bežia nad SQLite v pamäti, takže databázu na ne netreba.
+The Pest tests cover every endpoint, validation (missing fields, a malformed UUID, a duplicate uuid, battery outside 0 to 100, a decimal value), 404 for an unknown device, picking the latest ping, and that the device list does not run N+1 queries. They run on in-memory SQLite, so no database is needed.
 
-Štýl kódu: `./vendor/bin/pint --test`.
+Code style: `./vendor/bin/pint --test`.
 
-## 5. Spustenie aplikácie
+## 5. Run the app
 
-**S Dockerom** aplikácia beží už po `sail up -d` na `http://localhost:8000`.
+**With Docker** the app is already running after `sail up -d` at `http://localhost:8000`.
 
-**Bez Dockeru:**
+**Without Docker:**
 
 ```bash
 php artisan serve                     # http://localhost:8000
 ```
 
-Príklady:
+Examples:
 
 ```bash
-# vytvor zariadenie → 201
+# create a device → 201
 curl -X POST http://localhost:8000/api/devices \
   -H 'Content-Type: application/json' \
   -d '{"uuid": "9b2f1c4e-8d3a-4f6b-a1c2-3e4d5f6a7b8c", "name": "Kitchen sensor"}'
 # {"id":1,"uuid":"9b2f1c4e-8d3a-4f6b-a1c2-3e4d5f6a7b8c","name":"Kitchen sensor"}
 
-# pošli ping → 201
+# send a ping → 201
 curl -X POST http://localhost:8000/api/devices/9b2f1c4e-8d3a-4f6b-a1c2-3e4d5f6a7b8c/ping \
   -H 'Content-Type: application/json' \
   -d '{"battery_percent": 85}'
 # {"status":"ok"}
 
-# detail zariadenia → 200
+# device detail → 200
 curl http://localhost:8000/api/devices/9b2f1c4e-8d3a-4f6b-a1c2-3e4d5f6a7b8c
 # {"uuid":"9b2f1c4e-...","name":"Kitchen sensor","last_ping":"2026-05-26T10:00:00Z","last_battery_percent":85}
 
-# zoznam zariadení → 200
+# device list → 200
 curl http://localhost:8000/api/devices
 # [{"uuid":"9b2f1c4e-...","name":"Kitchen sensor","last_battery_percent":85}]
 
-# neplatná batéria → 422
+# invalid battery level → 422
 curl -X POST http://localhost:8000/api/devices/9b2f1c4e-8d3a-4f6b-a1c2-3e4d5f6a7b8c/ping \
   -H 'Content-Type: application/json' \
   -d '{"battery_percent": 101}'
 # {"message":"The battery percent field must be between 0 and 100.","errors":{"battery_percent":[...]}}
 ```
 
-## Rozhodnutia
+## Decisions
 
-- **Status kódy.** 201 pri vytvorení zariadenia aj pingu, lebo v oboch prípadoch vzniká nový záznam. 404 pri neznámom uuid, 422 pri chybnej validácii.
-- **Chyby sú vždy JSON** pre `/api/*`, aj keď klient nepošle `Accept: application/json` (napr. holý `curl`). 404 vracia krátke `{"message": "Not found."}` bez detailov výnimky.
-- **Odpovede bez obalu `data`** (`JsonResource::withoutWrapping()`), aby tvar sedel so zadaním. Každý tvar odpovede má vlastnú API Resource triedu.
-- **`last_ping`** je ISO 8601 v UTC so `Z`, `null` ak zariadenie ešte nemá ping. Posledný ping je vzťah `latestOfMany()`, takže zoznam ho načíta jedným dopytom.
-- **Zariadenie sa hľadá podľa uuid v URL** (route model binding `{device:uuid}`), interné `id` v URL nie je.
-- **Alias `POST /api/ping`.** Zadanie React formulára posiela `POST /api/ping` s `uuid` v tele, kým toto zadanie má uuid v URL. Alias volá ten istý kód (`App\Actions\RecordPing`) a vracia rovnaké status kódy, aj 404 pri neznámom uuid. Formulár je v repe [devices-ping-form](https://github.com/MikulasFrenak/devices-ping-form). CORS pre `/api/*` je v Laraveli povolený defaultne, takže formulár z `http://localhost:5173` funguje bez úprav.
-- **Vedome mimo rozsahu:** autentifikácia (pre produkciu napr. Sanctum token pre každé zariadenie), stránkovanie zoznamu (zoznam je zoradený podľa `id`), rate limit pingov.
+- **Status codes.** 201 when a device or a ping is created, because both add a new record. 404 for an unknown uuid, 422 for failed validation.
+- **Errors are always JSON** under `/api/*`, even when the client sends no `Accept: application/json` header (a bare `curl`, for example). A 404 returns a short `{"message": "Not found."}` without exception details.
+- **No `data` wrapper** in responses (`JsonResource::withoutWrapping()`), so the shape matches the assignment. Each response shape has its own API Resource class.
+- **`last_ping`** is ISO 8601 in UTC with a `Z`, or `null` when the device has no ping yet. The latest ping is a `latestOfMany()` relation, so the list loads it in one query.
+- **Devices are looked up by the uuid in the URL** (route model binding with `{device:uuid}`). The internal `id` never appears in a URL.
+- **The `POST /api/ping` alias.** The React form assignment sends `POST /api/ping` with the `uuid` in the body, while this assignment puts the uuid in the URL. The alias calls the same code (`App\Actions\RecordPing`) and returns the same status codes, including 404 for an unknown uuid. The form lives in [devices-ping-form](https://github.com/MikulasFrenak/devices-ping-form). Laravel allows CORS for `/api/*` by default, so the form works from `http://localhost:5173` without changes.
+- **Out of scope on purpose:** authentication (for production, a Sanctum token per device), pagination of the list (it is ordered by `id`), and rate limiting pings.
 
-## Ako som pracoval
+## How I worked
 
-Projekt som robil AI-asistovane s Claude Code podľa môjho verejného postupu [ai-delivery-playbook](https://github.com/MikulasFrenak/ai-delivery-playbook): najprv špecifikácia a akceptačné kritériá ([`tasks/DPA-01.md`](tasks/DPA-01.md)), potom testy, implementácia a review. Každý riadok som prešiel a viem ho vysvetliť. AI mi skracuje čas na písanie, rozhodnutia a kontrola sú moje.
+I built this AI-assisted with Claude Code, following my public [ai-delivery-playbook](https://github.com/MikulasFrenak/ai-delivery-playbook): spec and acceptance criteria first ([`tasks/DPA-01.md`](tasks/DPA-01.md)), then tests, implementation and review. I went through every line and can explain it. AI saves me typing time; the decisions and the review are mine.
 
 Mikuláš Frenák · [mikulas-frenak.com](https://mikulas-frenak.com)
