@@ -64,7 +64,12 @@ php artisan test                      # without Docker
 
 The Pest tests cover every endpoint, validation (missing fields, a malformed UUID, a duplicate uuid, battery outside 0 to 100, a decimal value), 404 for an unknown device, picking the latest ping, and that the device list does not run N+1 queries. They run on in-memory SQLite, so no database is needed.
 
-Code style: `./vendor/bin/pint --test`.
+Code style:
+
+```bash
+./vendor/bin/sail bin pint --test     # with Docker
+./vendor/bin/pint --test              # without Docker
+```
 
 After the automated checks pass, the [manual end-to-end test](docs/manual-e2e-test.md) checks the API together with the React form.
 
